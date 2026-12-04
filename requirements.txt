@@ -1,0 +1,6 @@
+pydantic>=2.9,<3
+langgraph
+langchain-anthropic
+typer
+duckduckgo-search
+pytest
