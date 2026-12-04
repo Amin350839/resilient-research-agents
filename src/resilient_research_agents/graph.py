@@ -15,7 +15,11 @@ class ResearchState(TypedDict, total=False):
     sub_question: NotRequired[SubQuestion]
     llm: NotRequired[Any]
     search: NotRequired[Any]
-    results: Annotated[List[WorkerResult], operator.add]
+    inject_failure_map: NotRequired[dict[int, bool]]
+    worker_results: Annotated[List[WorkerResult], operator.add]
+    results: NotRequired[List[WorkerResult]]
+    verdicts: NotRequired[List[Any]]
+    brief: NotRequired[str]
 
 
 async def planner_node(state: ResearchState) -> dict:
@@ -30,6 +34,7 @@ async def dispatch_workers(state: ResearchState) -> List[Send]:
     plan = state["plan"]
     llm = state.get("llm")
     search = state.get("search")
+    inject_map = state.get("inject_failure_map", {})
     return [
         Send(
             "worker",
@@ -37,6 +42,7 @@ async def dispatch_workers(state: ResearchState) -> List[Send]:
                 "sub_question": sq,
                 "llm": llm,
                 "search": search,
+                "inject_failure": inject_map.get(sq.id, False),
             },
         )
         for sq in plan.sub_questions
@@ -48,17 +54,16 @@ async def worker_node(payload: dict) -> dict:
     sq = payload["sub_question"]
     llm = payload.get("llm")
     search = payload.get("search")
-    result = await run(sq, llm=llm, search=search)
-    return {"results": [result]}
+    inject_failure = payload.get("inject_failure", False)
+    result = await run(sq, llm=llm, search=search, inject_failure=inject_failure)
+    return {"worker_results": [result]}
 
 
 async def collect_node(state: ResearchState) -> dict:
     """Collect node that sorts results by sub-question ID."""
-    results = state.get("results", [])
+    results = state.get("worker_results", [])
     sorted_results = sorted(results, key=lambda r: r.sub_question_id)
-    # Return empty dict to avoid appending duplicates via the add reducer.
-    # Results are already in state from worker nodes; we just don't add more.
-    return {}
+    return {"results": sorted_results}
 
 
 def build_graph():

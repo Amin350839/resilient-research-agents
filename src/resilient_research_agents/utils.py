@@ -1,13 +1,26 @@
 import json
 import sys
-from typing import Any, Callable, Coroutine
 import asyncio
+from datetime import datetime
+from typing import Any, Callable, Coroutine
+
+from pathlib import Path
+
+RUNS_DIR = Path("runs")
+
+
+FALLBACK_ANSWER = "Fallback answer: concise summary."
+FALLBACK_SOURCES = ["https://example.com/fallback"]
 
 
 def log_event(event: dict) -> None:
-    # Minimal implementation: write JSON line to stdout
-    json.dump(event, sys.stdout)
-    sys.stdout.write("\n")
+    """Log an event as a JSON line to runs/<timestamp>.jsonl."""
+    RUNS_DIR.mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.utcnow().strftime("%Y%m%dT%H%M%S")
+    log_file = RUNS_DIR / f"{timestamp}.jsonl"
+    event["timestamp"] = datetime.utcnow().isoformat()
+    with log_file.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(event) + "\n")
 
 
 async def retry_async(
@@ -16,7 +29,7 @@ async def retry_async(
     backoff: float = 1.5,
     base: float = 2.0,
 ) -> Any:
-    # Retry with exponential backoff
+    """Retry an async callable with exponential backoff."""
     attempt = 0
     last_exception: Exception | None = None
     while attempt <= retries:
@@ -31,3 +44,11 @@ async def retry_async(
                 attempt += 1
             else:
                 raise last_exception
+
+
+async def with_timeout(coro: Any, seconds: float) -> Any:
+    """Run a coroutine with a timeout."""
+    try:
+        return await asyncio.wait_for(coro, timeout=seconds)
+    except asyncio.TimeoutError as e:
+        raise e
