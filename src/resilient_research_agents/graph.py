@@ -6,6 +6,7 @@ from langgraph.types import Send
 from .models import Plan, SubQuestion, WorkerResult
 from .planner import create_plan
 from .worker import run
+from .judge import judge_node
 
 
 class ResearchState(TypedDict, total=False):
@@ -66,10 +67,12 @@ def build_graph():
     g.add_node("planner", planner_node)
     g.add_node("worker", worker_node)
     g.add_node("collect", collect_node)
+    g.add_node("judge", judge_node)
 
     g.add_edge(START, "planner")
     g.add_conditional_edges("planner", dispatch_workers)
     g.add_edge("worker", "collect")
-    g.add_edge("collect", END)
+    g.add_edge("collect", "judge")
+    g.add_edge("judge", END)
 
     return g.compile()

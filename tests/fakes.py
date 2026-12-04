@@ -2,9 +2,10 @@ from typing import Any, List, Optional
 import asyncio
 
 class FakeLLM:
-    def __init__(self, payload: str = '["What is AI?", "How does AI work?", "What are AI applications?"]', worker_payload: str = 'LangGraph is a framework for building multi-agent workflows.', active: int = 0, peak: int = 0):
+    def __init__(self, payload: str = '["What is AI?", "How does AI work?", "What are AI applications?"]', worker_payload: str = 'LangGraph is a framework for building multi-agent workflows.', judge_payload: str = '{"verdicts": [], "brief": ""}', active: int = 0, peak: int = 0):
         self.payload = payload
         self.worker_payload = worker_payload
+        self.judge_payload = judge_payload
         self.active = active
         self.peak = peak
         self.calls: List[str] = []
@@ -18,6 +19,13 @@ class FakeLLM:
             await asyncio.sleep(0.02)
             self.active -= 1
             return type('obj', (object,), {'content': self.payload})
+        # Judge detection: contains "research judge" or "verdicts"
+        elif "research judge" in prompt.lower() or "verdicts" in prompt.lower():
+            self.active += 1
+            self.peak = max(self.peak, self.active)
+            await asyncio.sleep(0.02)
+            self.active -= 1
+            return type('obj', (object,), {'content': self.judge_payload})
         else:
             self.active += 1
             self.peak = max(self.peak, self.active)
