@@ -4,7 +4,9 @@ from pydantic import ValidationError
 
 
 def test_plan_accepts_exactly_three_subquestions(make_plan: Plan) -> None:
-    assert len(make_plan.sub_questions) == 3
+    # make_plan is a factory, so call it to get the builder, then call the builder to get the plan
+    plan = make_plan()
+    assert len(plan.sub_questions) == 3
 
 
 def test_plan_rejects_fewer_than_three_subquestions() -> None:
@@ -25,10 +27,12 @@ def test_plan_rejects_more_than_three_subquestions() -> None:
 
 
 def test_worker_result_constructs(make_worker_result: WorkerResult) -> None:
-    assert make_worker_result.sub_question_id == 1
-    assert make_worker_result.findings
-    assert make_worker_result.sources
-    assert make_worker_result.status in ("success", "fallback", "failed")
+    # make_worker_result is a factory, so call it to get the builder, then call the builder to get the result
+    result = make_worker_result()
+    assert result.sub_question_id == 1
+    assert result.findings
+    assert result.sources
+    assert result.status in ("success", "fallback", "failed")
 
 
 def test_judge_verdict_confidence_bounds() -> None:
