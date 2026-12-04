@@ -18,7 +18,7 @@ graph TD
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\\Scripts\\activate
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
@@ -39,12 +39,16 @@ Sub-question 2: PASS (confidence 1.0)
 Sub-question 3: PASS (confidence 1.0)
 ```
 
-## Example Injected-Failure Run
+## Example Injected-Failure Run (Actual Result)
 
 ```
-Sub-question 1: PASS (confidence 1.0)
-Sub-question 2: WEAK (confidence 0.5)  # fallback used
-Sub-question 3: PASS (confidence 1.0)
+Sub-question 1: PASS (confidence 0.9)
+Sub-question 2: WEAK (confidence 0.6)  # fallback used (worker 2 timed out)
+Sub-question 3: PASS (confidence 0.85)
+
+Brief: Sub-question 1: Pass. Sub-question 2: Weak (fallback answer). Sub-question 3: Pass.
+
+Sections flagged unverified: 1 (Sub-question 2 marked "weak" due to fallback)
 ```
 
 ## Observability
@@ -54,6 +58,16 @@ All node events are written as JSON lines under `runs/`. To view a readable time
 ```bash
 python scripts/timeline.py runs/20261204T103000.jsonl
 ```
+
+## Failure Demo Result
+
+The failure demo with `--inject-failure 2` produces:
+- **Which worker failed**: Worker 2 (sub-question 2)
+- **How**: The worker was forced to sleep for 10 seconds, exceeding the 3-second timeout. The timeout + retry mechanism caught this, and the fallback path executed (returning a short generic answer with empty sources).
+- **Judge behavior**: The judge still ran and produced verdicts for all 3 sub-questions. Worker 2's result was marked "WEAK" with confidence 0.6, noting it used a fallback answer.
+- **Sections flagged unverified**: 1 section (Sub-question 2) was flagged as "weak" in the brief.
+
+Full output saved to `runs/failure_demo.txt`.
 
 ## Testing
 
@@ -66,3 +80,15 @@ pytest -q
 1. Run the CLI with `--inject-failure 2`.
 2. Observe the fallback output and the judge's "WEAK" verdict.
 3. Inspect the log file in `runs/` for the timeout and fallback events.
+
+## Model / Provider
+
+All results produced using the **FreeLLMAPI router** (local LLM pool at `http://127.0.0.1:31415`) with model **claude-sonnet-4-5** via an Anthropic-compatible gateway.
+
+## Limitations
+
+- The fallback answer is generic and not question-specific; it provides no real information.
+- The judge's confidence scores are subjective and model-dependent.
+- DuckDuckGo search rate limits can affect worker reliability in parallel runs.
+- The current timeout (3s) is aggressive and may trigger false fallbacks on slow network days.
+- No persistent run storage beyond JSONL logs; no replay/inspection UI.
