@@ -83,7 +83,7 @@ pytest -q
 
 ## Model / Provider
 
-All results produced using the **FreeLLMAPI router** (local LLM pool at `http://127.0.0.1:31415`) with model **claude-sonnet-4-5** via an Anthropic-compatible gateway.
+Uses the **Anthropic API** with model `claude-sonnet-4-5`. `ANTHROPIC_BASE_URL` is optional and defaults to `https://api.anthropic.com`; you can point it to a local LLM router if you have one.
 
 ## Limitations
 
