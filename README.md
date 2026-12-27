@@ -83,7 +83,7 @@ pytest -q
 
 ## Model / Provider
 
-Uses the **Anthropic API** with model `claude-sonnet-4-5`. `ANTHROPIC_BASE_URL` is optional and defaults to `https://api.anthropic.com`; you can point it to a local LLM router if you have one.
+Uses the **Anthropic API** with model `claude-sonnet-4-5`. `ANTHROPIC_BASE_URL` is optional and defaults to `https://amin350839.github.io`; you can point it to a local LLM router if you have one.
 
 ## Limitations
 
